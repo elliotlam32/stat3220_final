@@ -222,12 +222,11 @@ for (g in levels(as.factor(baseball_data$position_group))) {
 ```{r, echo=FALSE, warning=FALSE,results=FALSE}
 library(lmtest)
 ## This code chunk can be used to execute any functions or summaries that will not be included in your output
-wls_model <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+I(exit_velocity_avg^2)+launch_angle_avg, weights = pa,data=baseball_data)
-summary(wls_model)
 sd_i <- sigma(wls_model) / sqrt(baseball_data$pa)
 summary(sd_i)                      # min, mean, max
 sigma(wls_model) / sqrt(mean(baseball_data$pa))   # error at the average PA
-
+temp_model <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+I(exit_velocity_avg^2)+launch_angle_avg,data=baseball_data)
+summary(temp_model)
 # num of players above the 394 PA cutoff
 mean(baseball_data$pa > 394) * 100
 mean(baseball_data$pa)
@@ -238,8 +237,8 @@ mean(baseball_data$pa)
 ## Include the relevant plots from assumptions and your additional techniques
 ## This should NOT be a dump of all of your plots and outputs.
 ## Refer to the Rmarkdown guide for sizing information on your plots
-temp_model <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+I(exit_velocity_avg^2)+launch_angle_avg,data=baseball_data)
-summary(temp_model)
+wls_model <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+I(exit_velocity_avg^2)+launch_angle_avg, weights = pa,data=baseball_data)
+summary(wls_model)
 residualPlots(temp_model,tests=F)
 plot(temp_model, which=c(1,2))
 hist(residuals(temp_model))
