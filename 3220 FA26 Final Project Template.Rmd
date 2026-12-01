@@ -12,9 +12,13 @@ header-includes:
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, highlight=FALSE, comment=NA, warnings=FALSE,message=FALSE)
+library(car)     
+library(MASS)     
+library(olsrr)  
+library(corrplot)
 ```
 
-```{r, echo=FALSE, warning=FALSE,results=FALSE}
+```{r, echo=FALSE, warning=FALSE,results=FALSE, include = FALSE}
 baseball_data = read.csv("MLB_2026_Merged_FINAL.csv")
 baseball_data$age_group <- factor(baseball_data$age_group,
                                   levels = c("Under 25", "25-29", "30-34", "35+"))
@@ -103,67 +107,33 @@ The grouped scatterplot for Average Launch Angle and Position suggests that ther
 
 ```{r, echo=FALSE, warning=FALSE,results=FALSE}
 ## This code chunk can be used to execute any functions or summaries that will not be included in your output
-## install.packages("car")   # only needed the first time
-library(car)
-## install.packages("olsrr")   # first time only
-library(olsrr)
-
-model_1 <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+launch_angle_avg,data=baseball_data)
-basecor <- round(cor(baseball_data[, c("pa", "k_percent", "avg_swing_speed",
-                                        "exit_velocity_avg", "launch_angle_avg")]), 4)
-basecor
-model_1_vif<-round(vif(model_1),3)
-model_1_vif
-mean(model_1_vif)
-
-##variable screening
-
-ols_step_both_p(model_1,p_ent=0.15,p_rem=0.15,details=T)
+temp_model <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+I(exit_velocity_avg^2)+launch_angle_avg,data=baseball_data)
+summary(temp_model)
 ```
 
-```{r}
-## fit model with qualitative variables
+To start, the model with all quantitative variables of interest (PA, K%, Average Swing Speed, Exit Velocity, Launch Angle) were assessed for multicollinearity. From the correlation plot that was assessed in R, there were three variables with pairwise relationships of concern. Those three variables were: Average Swing Speed and Exit Velocity (0.6727), Average Swing Speed and K% (0.5697), Exit Velocity and K% (0.4055). These relationships make sense because a higher bat speed can generate higher exit velocity. Additionally, power hitters tend to prioritize hitting the ball harder rather than making consistent contact, which explains the higher correlations between K%, Average Swing Speed and Exit Velocity. 
 
-model_2 <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+launch_angle_avg+experience_group + position_group+batting_hand,data=baseball_data)
-summary(model_2)
-#nested f test - if any of the quals come back sig, we can fit an interaction
-#reduced models
-model_2_experience_group <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+launch_angle_avg+position_group+batting_hand,data=baseball_data)
+After analyzing the pairwise correlations, the VIF of each variable was calculated to further assess multicollinearity. There was no evidence of severe multicollinearity, as all the values were below the threshold of 10 and the average was significantly below 3 at 1.6836. Therefore, all five quantitative variables of interest did not need to be removed due to multicollinearity, and we moved onto variable screening to determine which explanatory variables contributed to predicting wOBA. We performed stepwise regression with a significance level of 0.15, and all five quantitative variables were retained for the next part of model building. 
 
-model_2_position_group <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+launch_angle_avg+experience_group+batting_hand,data=baseball_data)
+After having all quantitative variables screened, we performed a global F-test to determine that the model was adequate. With a F-statistic of 41.54 and p-value significantly smaller than the alpha value of 0.05, we were able to reject the null hypothesis and conclude that at least one of the quantitative explanatory variables is significant towards predicting wOBA. Additionally, two of our research questions focused on whether higher average exit velocities and higher average launch angles were associated with higher wOBA values. Therefore, individual t-tests were conducted and with respective p-values of 3.83 \* 10\^-11 and 0.0127, both variables were found to be statistically significant with an alpha value of 0.05. 
 
-model_2_batting_hand <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+launch_angle_avg+experience_group + position_group,data=baseball_data)
+Subsequently, we added all of our qualitative variables to the model, which were Experience Group (0-2, 2-5, 6-9, 10+), Position Group (Infielder, Outfielder, Catcher), and Batting Hand (Left, Right, Switch). From here, we tested three separate interactions, which were Experience Group and Position Group, Average Exit Velocity and Batting Hand, and Average Launch Angle and Position Group. Each interaction was added separately to the model and nested F-tests were performed, with p-values of 0.5638, 0.0747, and 0.6754, respectively. As all three p-values were greater than the alpha value of 0.05, there was insufficient evidence that any of the interactions were significant in contributing to predicting wOBA and were not kept further.
 
-# Nested F-tests: anova(reduced, complete)
-anova(model_2_experience_group, model_2)
-anova(model_2_position_group, model_2)
-anova(model_2_batting_hand, model_2)
-```
+After analyzing the interaction terms, we assessed each qualitative variable by fitting three reduced models, excluding each of the qualitative variables. The reduced model and complete model were compared, and the Nested F-Test yielded p-values of 0.1910, 0.3991, and 0.0869 for Experience Group, Position Group, and Batting Hand. Additionally, one of our research questions focused on whether more experienced MLB players had higher wOBA values. Given that the Experience Group variable was not statistically significant, there was insufficient evidence to conclude that wOBA differed across experience groups while controlling for all other explanatory variables in the model. Therefore, after the model building phase, our final model was of all the explanatory variables we mentioned previously. 
 
-```{r}
-# Complete model (no interactions) = model_2
+After removing the qualitative predictors, we conducted a residual analysis on the multiple linear regression model with the five quantitative variables. PA, K%, Average Swing Speed, Exit Velocity, Launch Angle were used to evaluate model assumptions and identify extreme observations for predicting wOBA. In R, we used standard diagnostic plots and looked for linearity and constant variance/homoscedasticity through residuals vs fitted values plots, normality of errors through normal QQ plots and residual distribution, and leverage, standardized residuals, and Cook’s distance to look for influential or outlying observations. In the first diagnostic check, the residuals were random around zero for all the explanatory variables other than Average Exit velocity, which showed a curvilinear pattern. The spread of these residuals showed that there might be non-constant variance. The Q-Q plot shows a deviation from the reference line which could mean there is a violation of the assumption of normality.  Although this model does violate the normality assumption slightly, MLR is robust against violations of normality in cases where there is a large enough sample size. Since our current dataset has a large enough sample size, this violation is not a concern for our model. Also, the Cook's Distance values exceeded the 4/n threshold, which means the observation could potentially be influential.
 
-# Interaction 1: experience_group x position_group
-model_3a <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+launch_angle_avg+experience_group+position_group+batting_hand+experience_group:position_group,data=baseball_data)
+To address these assumption violations or extreme observations, we attempted some corrections. The first adjustment we made was to address the curvilinear pattern in the residual plot of Average Exit Velocity. Since this is a violation of the mean zero assumption and indicates a lack of fit, we transformed the Average Exit Velocity variable into a quadratic relationship. After applying this transformation, the residual plot of Average Exit Velocity no longer has a curvilinear pattern present, and thus no longer violates the mean zero assumption. Additionally, all the other model assumptions hold after this change, so we will keep this variable transformation. 
 
-# Interaction 2: exit_velocity_avg x batting_hand
-model_3b <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+launch_angle_avg+experience_group+position_group+batting_hand+exit_velocity_avg:batting_hand,data=baseball_data)
+Next, we checked if refitting our model after removing extreme points (such as players with higher or lower wOBA or extreme PA or batted ball values) improved the spread of our residuals and our model assumptions. To perform this analysis, we looked at the leverage, studentized residuals, Cook’s distance, deleted studentized residuals, DFFITS, and DFBETAS. The points that exceeded our leverage threshold (0.03878116) were observations  2,  41, 79, 149, 154, 157, 163, 166, 174, 193, 207, 221, 229, 234, 236, 254, 280, 295, 311, 329, 344, 345, 348. The points that were flagged as outliers in the response variable were 19, 36, 107, 110, 190, 197, 206, 233, 259, 285, 315, 341, 348, 355. These points were flagged as potential outliers in the response as they exceeded our studentized residual threshold of +/- 2. Then, we looked at Cook’s distance, which identifies influential points. In our model, the Cook’s distance threshold was (0.01108033), and the points that exceeded this threshold were 19, 36, 49, 110, 149, 155, 157, 167, 197, 227, 233, 259, 285, 295, 315, 341, 348, 354, 355. The points that the deleted studentized residuals identified as influential were 19, 36, 107, 110, 190, 197, 206, 233, 259, 285, 315, 341, 348, 355. These points are the exact same points that the studentized residual identified as outliers in the response. There was only one observation that exceeded all 4 of these thresholds, which was observation 348. Observation 348 is Tyler Heineman, who has the lowest plate appearances in the dataset, the lowest exit_velocity_avg in the dataset, the 4th lowest avg_swing_speed, and the 2nd lowest woba in the dataset.
 
-# Interaction 3: launch_angle_avg x position_group
-model_3c <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+launch_angle_avg+experience_group+position_group+batting_hand+launch_angle_avg:position_group,data=baseball_data)
+Following this analysis, we looked into the DFFITS and DFBETAS of some outliers/influential observations. Observation 348 (Tyler Heineman) was influential as it had extremely high DFFITS and DFBETAS values when compared to the other observations. Observation 348 had a DFFITS of -1.227 and DFBETAS of (-1.059, Intercept), (1.045, Exit Velocity), and (-1.039, Exit Velocity Squared). Another very influential point was observation 315. Observation 315 had a DFFITS of -0.714 and a DFBETA of 0.507 on plate appearances. In order to assess whether or not these values needed to be removed, we fit models that removed both observations, removed observation 348, and then a model that removed observation 315. We then compared these models back to our original model to see if there were any significant differences.
 
-# Nested F-tests: anova(reduced, complete)
-anova(model_2, model_3a)
-anova(model_2, model_3b)
-anova(model_2, model_3c)
-```
+Looking at these different models, the model without observation 315 had the highest adjusted R\^2 value of 0.396, and removing both observations had the second highest R\^2 value of 0.395.  The original model had an adjusted R\^2 value of 0.3803. Overall, the improvement in the adjusted R\^2 value was not that much, and it doesn’t justify removing the observation from our dataset. Additionally, removing an observation from a dataset can create other complications, such as causing other observations in the dataset to become outliers or influential points. Thus, we choose not to remove any observations from our dataset.
 
-```{r}
-model_final <- model_2 <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+launch_angle_avg,data=baseball_data)
-residualPlots(model_final,tests=F)
-plot(model_final, which=c(1,2))
-hist(residuals(model_final))
-```
+Finally, to address potential nonconstant variance in the residuals and extreme observations, we plan to use weighted least squares as a corrective adjustment. Rather than weighting every player the same, as in ordinary least squares, WLS will assign weights to observations based on variance or sample size. For instance, giving more weight to players with more PA or lower residual variance so that extreme observations don’t distort parameter estimates. In order to apply this correction, we fit a linear regression model in R, while setting the weights of the model to Pitching Attempts(PA). This model slightly improved the violation of the constant variance assumption, as the variance of the residuals is more constant/less severe throughout the residual vs. fitted plot. Additionally, this model resulted in a slight increase in the adjusted R-squared value, being 0.0217 higher than the adjusted R-squared of the OLS model. The WLS model also had a much higher residual standard error (0.5332) than the OLS model (0.02686), however, these values cannot be compared directly to one another, as the residual standard error for the WLS model depends on the amount of Pitching Attempts the specific player or observation has. In the WLS model, the residuals are scaled by the square root of Pitching Attempts, so the residual standard error for a specific observation would be (0.5332/ sqrt(pa)). The OLS model has a uniform standard error of 0.026, so the models have around the same residual standard error at 394 plate appearances. When the player has fewer than 394 plate appearances, the WLS model has a higher residual standard error than the OLS model. When the player has more than 394 plate appearances, the WLS model has a lower residual standard error than the OLS model. Since the adjusted R\^2 value increases and the violation of the constant variance assumption becomes less severe, we choose to apply the WLS correction to the model.
+
+To find our final model, we compared the OLS and WLS models on 3 metrics: Adjusted R-Squared, AIC and BIC, and prediction error. Our final model is the WLS model weighted on the Plate Appearances variable and fit with the explanatory variables: Plate Appearances, Strikeout Percentage, Average Swing Speed, Average Exit Velocity, Average Exit Velocity Squared, and the Launch Angle Average. The response variable for this model is Weighted On-Base Average. The WLS model had a higher adjusted R-squared (0.402 vs. 0.3803) and lower AIC and BIC values (-1598.06, -1566.95 vs. -1578.18, -1547.07) when compared to the OLS model. The adjusted R\^2 value of 0.412 suggests that 0.412 of the variation in WoBA is explained by our regression model. While the residual standard errors of the WLS and OLS models aren't directly comparable, so we instead compared the prediction errors of the models. The OLS model has a prediction error of 0.02686, while the prediction error for the WLS model depends on plate appearances (0.5332/sqrt(pa)). So for a player with the average number of plate appearances (445), the prediction error of the WLS model is 0.0253, below the constant prediction of the OLS model. Additionally, the WLS model has a smaller prediction error than the OLS model when the player has more than 394 plate appearances, and 57.3% of the players in the dataset have more than 394 plate appearances. Since the WLS model has a higher Adjusted R-Squared value, lower AIC and BIC, a less severe violation of the constant variance assumption, and a similar prediction error to the OLS model for most players, we will use it as our final model.
 
 ## Conclusions
 
@@ -250,7 +220,17 @@ for (g in levels(as.factor(baseball_data$position_group))) {
 ## Appendix D: Final Model Output and Plots
 
 ```{r, echo=FALSE, warning=FALSE,results=FALSE}
+library(lmtest)
 ## This code chunk can be used to execute any functions or summaries that will not be included in your output
+wls_model <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+I(exit_velocity_avg^2)+launch_angle_avg, weights = pa,data=baseball_data)
+summary(wls_model)
+sd_i <- sigma(wls_model) / sqrt(baseball_data$pa)
+summary(sd_i)                      # min, mean, max
+sigma(wls_model) / sqrt(mean(baseball_data$pa))   # error at the average PA
+
+# num of players above the 394 PA cutoff
+mean(baseball_data$pa > 394) * 100
+mean(baseball_data$pa)
 ```
 
 ```{r, echo=FALSE}
@@ -258,6 +238,26 @@ for (g in levels(as.factor(baseball_data$position_group))) {
 ## Include the relevant plots from assumptions and your additional techniques
 ## This should NOT be a dump of all of your plots and outputs.
 ## Refer to the Rmarkdown guide for sizing information on your plots
+temp_model <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+I(exit_velocity_avg^2)+launch_angle_avg,data=baseball_data)
+summary(temp_model)
+residualPlots(temp_model,tests=F)
+plot(temp_model, which=c(1,2))
+hist(residuals(temp_model))
+n<-df.residual(temp_model)+length(coef(temp_model))
+n
+#Leverage Cut off
+levcut<-(2*(length(coef(temp_model))))/n
+levcut
+#Cook's Distance Cutoff
+cdcut<-4/n
+cdcut
+plot(temp_model,which=4)
+influencePlot(temp_model,fill=F)
+ols_plot_resid_stud_fit(temp_model)
+AIC(wls_model)
+BIC(wls_model)
+AIC(temp_model)
+BIC(temp_model)
 ```
 
 \newpage
@@ -277,3 +277,5 @@ Major League Baseball. (n.d.). Statcast custom leaderboard. Baseball Savant.[htt
 Major League Baseball. (n.d.). MLB Stats API: Player data for the 2026 season [Data set].[https://statsapi.mlb.com/api/v1/sports/1/players?season=2026&utm](https://statsapi.mlb.com/api/v1/sports/1/players?season=2026&utm&utm_source=chatgpt.com)
 
 ### Additional Help
+
+National Institute of Standards and Technology. (n.d.). Weighted least squares regression. NIST/SEMATECH e-Handbook of Statistical Methods. [https://itl.nist.gov/div898/handbook/pmd/section1/pmd143.htm](https://www.google.com/url?q=https://itl.nist.gov/div898/handbook/pmd/section1/pmd143.htm&sa=D&source=docs&ust=1795842780522450&usg=AOvVaw2MbcM5lViucHuyhzQFBS0R)
