@@ -17,7 +17,7 @@ In WLS, data points are weighted by their precision. Points with higher variance
 \- not based upon higher or lower variance, but the variance weight - in our case pa changes stuff a little bit. e.g higher or lower weights determine influence on the line
 
 - We estimate the variance of these points through the residuals we see via the initial regression model that we fit. Or the pattern we see in the initial model
-- We want the points that are farther away from the line to have less influence on the line. Pull the line less in their direction. How does this decrease the variance? - idk it works, but not in the way that OLS does
+- We want the points that are farther away from the line to have less influence on the line. Pull the line less in their direction. How does this decrease the variance? - idk it works, but not in the way that OLS doesff
 
 In most cases of weighted least squares, the weights are inversely proportional to the error variance of each observation - weights = 1/(stdev)\^2 - This means that observations with lower standard devations/residuals have stronger weights - While observations that are farther away, higher standard deviations have
 
