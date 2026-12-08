@@ -1,0 +1,83 @@
+---
+title: "Untitled"
+output: html_document
+date: "2026-12-05"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+Weighted Least Squares notes
+
+In WLS, data points are weighted by their precision. Points with higher variance have less influence on the line, and points with lower variance have more influence on the line.
+
+\- not based upon higher or lower variance, but the variance weight - in our case pa changes stuff a little bit. e.g higher or lower weights determine influence on the line
+
+- We estimate the variance of these points through the residuals we see via the initial regression model that we fit. Or the pattern we see in the initial model
+- We want the points that are farther away from the line to have less influence on the line. Pull the line less in their direction. How does this decrease the variance? - idk it works, but not in the way that OLS does
+
+In most cases of weighted least squares, the weights are inversely proportional to the error variance of each observation - weights = 1/(stdev)\^2 - This means that observations with lower standard devations/residuals have stronger weights - While observations that are farther away, higher standard deviations have
+
+In our case, with respect to plate appearances, the variance is inversely proportional to plate appearances. Basically, as the plate appearances go up, the variance of a player's wOBA goes down, because their wOBA is averaged over more plate appearances and is therefore a more precise estimate of their true performance. Players with more PA get larger weights and pull the regression line more, while players with few PA are noisier, get smaller weights, and pull it less.
+
+```{r}
+library(car)     
+library(MASS)     
+library(olsrr)  
+library(corrplot)
+
+```
+
+```{r}
+baseball_data = read.csv("MLB_2026_Merged_FINAL.csv")
+```
+
+```{r}
+wls_model <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+I(exit_velocity_avg^2)+launch_angle_avg, weights = pa,data=baseball_data)
+summary(wls_model)
+residualPlots(wls_model,tests=F)
+ols_fit <- lm(woba ~ pa + k_percent + avg_swing_speed + exit_velocity_avg +
+                I(exit_velocity_avg^2) + launch_angle_avg,
+              data = baseball_data)
+residualPlots(ols_fit,tests=F)
+```
+
+```{r}
+# 1. OLS model (this is your temp_model)
+ols_fit <- lm(woba ~ pa + k_percent + avg_swing_speed + exit_velocity_avg +
+                I(exit_velocity_avg^2) + launch_angle_avg,
+              data = baseball_data)
+
+# 2. Regress |OLS residuals| on OLS fitted values to estimate the SDs
+sd_fit <- lm(abs(resid(ols_fit)) ~ fitted(ols_fit))
+summary(sd_fit)
+
+# 3. Weights = 1 / (estimated SD)^2
+wts <- 1 / (fitted(sd_fit)^2)
+summary(wts)          # check: all weights should be positive and finite
+any(fitted(sd_fit) <= 0)   # should be FALSE
+
+# 4. Fit the WLS model with the estimated weights
+wls_fit2 <- lm(woba ~ pa + k_percent + avg_swing_speed + exit_velocity_avg +
+                 I(exit_velocity_avg^2) + launch_angle_avg,
+               data = baseball_data, weights = wts)
+summary(wls_fit2)
+
+# 5. Diagnostics and comparison with your other models
+plot(wls_fit2, which = c(1, 2))
+
+data.frame(
+  Model  = c("OLS", "WLS (weights = PA)", "WLS (estimated variance)"),
+  Adj_R2 = c(summary(ols_fit)$adj.r.squared,
+             summary(wls_model)$adj.r.squared,
+             summary(wls_fit2)$adj.r.squared),
+  AIC    = c(AIC(ols_fit), AIC(wls_model), AIC(wls_fit2)),
+  BIC    = c(BIC(ols_fit), BIC(wls_model), BIC(wls_fit2))
+)
+
+# WLS error on the wOBA scale, per player (SD from step 2)
+summary(fitted(sd_fit))
+```
