@@ -135,6 +135,8 @@ To find our final model, we compared the OLS and WLS models on 3 metrics: Adjust
 
 ## Conclusions
 
+The prediction equation is given by: $\widehat{wOBA} = 6.168+ 0.00005952{PA}- 0.001310{K\_PCT} + 0.0007697{SwingSpeed}-0.1398{ExitVelo} + 0.0008235{ExitVelo^2}+0.0009328{LaunchAngle}$
+
 Additionally, one of our research questions focused on whether more experienced MLB players had higher wOBA values. Given that the Experience Group variable was not statistically significant, there was insufficient evidence to conclude that wOBA differed across experience groups while controlling for all other explanatory variables in the model.
 
 Your conclusion should consist of 2 parts: 1) interpreting your results of the analyses in context of the problem and 2) commenting on areas of future improvements. Your interpretation would include the actual prediction equation, interpreting at least two coefficients, comments on its usefulness for prediction, and an example of actually using the model for prediction or estimation. The second part you would circle back to answering your research questions and commenting on any limitations of your analysis or data and how you would continue or improve on this research in the future.
