@@ -135,11 +135,15 @@ To find our final model, we compared the OLS and WLS models on 3 metrics: Adjust
 
 ## Conclusions
 
-The prediction equation is given by: $\widehat{wOBA} = 6.168+ 0.00005952{PA}- 0.001310{K\_PCT} + 0.0007697{SwingSpeed}-0.1398{ExitVelo} + 0.0008235{ExitVelo^2}+0.0009328{LaunchAngle}$
-
-Additionally, one of our research questions focused on whether more experienced MLB players had higher wOBA values. Given that the Experience Group variable was not statistically significant, there was insufficient evidence to conclude that wOBA differed across experience groups while controlling for all other explanatory variables in the model.
-
-Your conclusion should consist of 2 parts: 1) interpreting your results of the analyses in context of the problem and 2) commenting on areas of future improvements. Your interpretation would include the actual prediction equation, interpreting at least two coefficients, comments on its usefulness for prediction, and an example of actually using the model for prediction or estimation. The second part you would circle back to answering your research questions and commenting on any limitations of your analysis or data and how you would continue or improve on this research in the future.
+Overall, our analysis looked at the offensive performance of 361 MLB hitters with at least 200 plate appearances in 2026. By selecting weighted least squares, we were able to get a higher adjusted $R^2$ and lower AIC and BIC. Our prediction equation is given by: $\widehat{wOBA} = 6.168 + 0.00005952{PA}- 0.001310{K\_PCT} + 0.0007697{SwingSpeed}-0.1398{ExitVelo} + 0.0008235{ExitVelo^2}+0.0009328{LaunchAngle}$\
+\
+Holding other predictors constant, we see that a one percentage point increase in strikeout rate leads to a 0.00131 decrease in predicted wOBA and a one degree increase in average launch angle resulted in 0.0009328 increase in wOBA. Although we also see a positive coefficient for swing speed, holding other predictors constant, this association is statistically insignificant in the final WLS model since we got a p-value of 0.306. As a result, there is insufficient evidence that swing speed contributes to a change in wOBA. Finally, we must interpret exit velocity in both its linear and quadratic terms.\
+\
+We can predict a player's wOBA using a rounded version of the coefficients above. Based on his statistics from our data, World Series MVP William Contreras had a predicted wOBA of 0.345 compared to his actual wOBA of 0.330. The model overestimated his offensive performance by 0.015. Furthermore, the final model's adjusted $R^2$ was 0.402, meaning that an adjusted measure of 40.2% of the weighted variability in wOBA is explained by the model. From this we can conclude that our model has moderate explanatory ability while other variation remains unexplained. \
+\
+Additionally, one of our research questions focused on whether more experienced MLB players had higher wOBA values. Given that the experience group variable was not statistically significant, there was insufficient evidence to conclude that wOBA differed across experience groups while controlling for all other explanatory variables in the model. The relationships in our other two research questions regarding the correlation between average exit velocity and predicted wOBA and average launch angle and predicted wOBA were statistically significant, holding other variables constant. \
+\
+For the future, we would want to address some of the limitations of our analysis. We currently only look at one season's worth of data and only players who have 200+ plate appearances, so we are unable to establish future season predictions. Due to this, we limit ourselves on the amount of data we use to observe relationships between player characteristics and predicted offensive performance. We would also want to analyze more predictors like player speed, whiff percentage, and walk rate. By implementing solutions to our current limitations, we would be able to analyze whether or not our current findings remain consistent and whether we are able to reliably predict offensive performance for future seasons as well.
 
 \newpage
 
