@@ -105,7 +105,7 @@ tapply(baseball_data$woba, baseball_data$batting_hand, summary)
 ## Analysis and Results
 
 ```{r, echo=FALSE, warning=FALSE,results=FALSE}
-#add results=FALSE
+#remove results=FALSE to see the specifci text outputs, like the n or cdcut
 ## This code chunk can be used to execute any functions or summaries that will not be included in your output
 temp_model <- lm(woba~pa+k_percent+avg_swing_speed+exit_velocity_avg+I(exit_velocity_avg^2)+launch_angle_avg,data=baseball_data)
 summary(temp_model)
@@ -114,6 +114,7 @@ wls_model <- lm(woba ~ pa + k_percent + avg_swing_speed + exit_velocity_avg +
                   I(exit_velocity_avg^2) + launch_angle_avg,
                 weights = pa, data = baseball_data)
 summary(wls_model)
+#SOHAN ADD CODE HERE
 #vif
 
 
@@ -200,7 +201,7 @@ For the future, we would want to address some of the limitations of our analysis
 ## Appendix A: Data Dictionary
 
 | Variable Name | Abbreviated Name | Description |
-|:--:|:--:|:--:|
+|:----------------------:|:----------------------:|:----------------------:|
 | Plate Appearances | pa | Total count of how many times the player went up to the plate. |
 | Strikeout Percentage | k_percent | Percentage of plate appearances that end in a strikeout (percentage) |
 | Weightd On-Base Average | woba | Measure of a player's overall offensive value that weights each way of reaching base by its run value. |
